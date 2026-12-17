@@ -428,18 +428,19 @@ let mode='loading',db=null,readOnly=false;
 const LKEY='affina-truyenthong-v1';
 function loadLocal(){let d=null;try{d=JSON.parse(localStorage.getItem(LKEY))}catch(e){}
   d=d||SEED;COLLS.forEach(c=>S[c]=(d[c]||[]).map(x=>({id:x.id||x.code,...x})));S.settings=d.settings||SEED.settings;}
-function saveLocal(){try{const o={settings:S.settings};COLLS.forEach(c=>o[c]=S[c]);localStorage.setItem(LKEY,JSON.stringify(o))}catch(e){}}
+function saveLocal(){try{const o={settings:S.settings};COLLS.forEach(c=>o[c]=S[c]);localStorage.setItem(LKEY,JSON.stringify(o));return true}catch(e){return false}}
 const clean=o=>{const r={};for(const[k,v]of Object.entries(o)){if(k==='id'||v===undefined)continue;if(v===''||v===null)continue;r[k]=v}return r};
 const undoStack=[];
 async function put(coll,item,{silent,noUndo}={}){
   const prev=S[coll].find(x=>x.id===item.id);
+  const auto=coll==='posts'&&!noUndo&&markAIApproval(prev,item);
   if(!noUndo)undoStack.push({coll,id:item.id,prev:prev?{...prev}:null});
   const i=S[coll].findIndex(x=>x.id===item.id);
   if(i>=0)S[coll][i]={...item};else S[coll].push({...item});
   if(mode==='db'){try{await db.collection(coll).doc(item.id).set(clean(item))}catch(e){fail(e);return false}}
-  else saveLocal();
+  else if(!saveLocal()){fail({code:'quota_exceeded'});return false}
   if(celebrate){toast(celebrate,'type');celebrate=null}else if(!silent)toast(prev?'Đã lưu '+NAMES[coll]:'Đã thêm '+NAMES[coll]);
-  render();return true;
+  render();if(auto)queueAI(item.id);return true;
 }
 async function del(coll,id){
   const prev=S[coll].find(x=>x.id===id);if(!prev)return;
@@ -453,18 +454,82 @@ async function restore(u){
   else{S[u.coll]=S[u.coll].filter(x=>x.id!==u.id);if(mode==='db'){try{await db.collection(u.coll).doc(u.id).delete()}catch(e){fail(e)}}else saveLocal();render()}}
 async function undo(){const u=undoStack.pop();if(!u)return;$('#toast').classList.remove('show');
   if(u.group){for(const x of [...u.group].reverse())await restore(x);toast('Đã hoàn tác '+u.group.length+' thay đổi')}else await restore(u)}
-async function putMany(list,msg,pc){const grp=[];
+async function putMany(list,msg,pc){const grp=[], auto=[];
   for(const[coll,it0] of list){const it={...it0};if(!it.id){it.id=nextCode(coll);it.code=it.id}
-    const prev=S[coll].find(x=>x.id===it.id);grp.push({coll,id:it.id,prev:prev?{...prev}:null});
+    const prev=S[coll].find(x=>x.id===it.id);const shouldAI=coll==='posts'&&markAIApproval(prev,it);grp.push({coll,id:it.id,prev:prev?{...prev}:null});
     const i=S[coll].findIndex(x=>x.id===it.id);if(i>=0)S[coll][i]=it;else S[coll].push(it);
-    if(mode==='db'){try{await db.collection(coll).doc(it.id).set(clean(it))}catch(e){fail(e);break}}}
-  if(mode!=='db')saveLocal();undoStack.push({group:grp});if(msg)toast(msg,pc);render();return grp}
+    if(mode==='db'){try{await db.collection(coll).doc(it.id).set(clean(it))}catch(e){fail(e);break}}if(shouldAI)auto.push(it.id)}
+  const stored=mode==='db'||saveLocal();undoStack.push({group:grp});if(!stored)fail({code:'quota_exceeded'});else{if(msg)toast(msg,pc);auto.forEach(queueAI)}render();return grp}
 async function putSettings(st){S.settings=st;if(mode==='db'){try{await db.doc('config/settings').set(st)}catch(e){fail(e);return}}else saveLocal();toast('Đã lưu cài đặt');render()}
 function fail(e){if(e&&e.code==='invalid_argument'){readOnly=true;banner('Bạn đang ở quyền chỉ xem nên không lưu được thay đổi. Chủ trang có thể nâng quyền lên Contributor để bạn chỉnh sửa.')}
   else if(e&&e.code==='quota_exceeded')banner('Kho dữ liệu đã đầy, hãy xóa bớt mục cũ.');else banner('Không lưu được ('+h(e&&e.code||'lỗi')+'). Thử lại sau giây lát.');}
 let tt;function toast(m,pic){$('#tmsg').textContent=m;$('#undo').style.display=undoStack.length?'':'none';const T=$('#toast');T.classList.toggle('cele',!!pic);if(pic){$('#timg').src=IMG[pic];}T.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),5000)}
 let bannerMsg='';function banner(m){bannerMsg=m;render()}
 const nextCode=coll=>{const[p,n]=PREFIX[coll];let mx=0;S[coll].forEach(x=>{const m=String(x.code||'').match(/(\d+)$/);if(m)mx=Math.max(mx,+m[1])});let c;do{mx++;c=p+String(mx).padStart(n,'0')}while(S[coll].some(x=>x.id===c));return c};
+
+/* ---------- AI Content Writer ---------- */
+const aiJobs=new Map(), aiErrors=new Map();
+let aiTail=Promise.resolve();
+const aiEligible=p=>!!p&&p.ideaStatus==='Đã duyệt'&&['','Chưa viết','Đang viết'].includes(p.wStatus||'')&&!String(p.wDraft||'').trim()&&!String(p.wLink||'').trim();
+function markAIApproval(prev,item){
+  if(prev?.ideaStatus==='Đã duyệt'||!aiEligible(item))return false;
+  // Token excludes a result from an earlier, undone approval.
+  item.aiApprovalId=globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random();
+  return true;
+}
+function aiBrief(p){
+  const proj=S.projects.find(x=>x.id===p.project)||{};
+  return {ideaStatus:p.ideaStatus,title:p.title,brief:p.brief,pillar:p.pillar,format:p.format,objective:p.objective,channel:p.channel,wType:p.wType,wNote:p.wNote,projectName:proj.name,projectGoal:proj.goal,date:p.date,words:p.words};
+}
+function aiSnapshot(p){return JSON.stringify([p.aiApprovalId||'',p.wStatus||'',aiBrief(p)])}
+function aiPanel(p){
+  if(p.ideaStatus!=='Đã duyệt')return '';
+  const pending=aiJobs.has(p.id), err=aiErrors.get(p.id), eligible=aiEligible(p);
+  if(!pending&&!err&&!eligible&&!p.wDraft)return '';
+  return `<div class="sub"><h3>AI Content Writer</h3><p class="note">${pending?'AI đang tạo bản nháp... Bạn vẫn có thể viết thủ công.':err?h(err):p.wDraft?'Bản nháp nằm trong mục Viết bài. Hãy kiểm tra và nộp duyệt.':eligible?'AI viết từ chủ đề và brief đã duyệt. Bản nháp cần được kiểm tra trước khi nộp duyệt.':''}</p>${eligible&&!pending?`<button class="btn sm" data-act="aiDraft" data-id="${h(p.id)}">${err?'Thử lại với AI':'Tạo bản nháp bằng AI'}</button>`:''}</div>`;
+}
+function queueAI(id){
+  if(aiJobs.has(id)||!aiEligible(by('posts',id)))return;
+  const snapshot=aiSnapshot(by('posts',id));
+  aiJobs.set(id,true);aiErrors.delete(id);render();
+  aiTail=aiTail.then(()=>runAI(id,snapshot)).catch(()=>{});
+}
+async function runAI(id,snapshot){
+  try{
+    const p=by('posts',id);
+    if(!aiEligible(p)||aiSnapshot(p)!==snapshot)return;
+    if(readOnly)throw new Error('Bạn không có quyền lưu bản nháp.');
+    if(mode==='db'&&typeof db?.runTransaction!=='function')throw new Error('Kho dữ liệu dùng chung chưa hỗ trợ lưu AI an toàn. Cần backend và tích hợp transaction; vẫn có thể viết thủ công.');
+    const response=await fetch('/api/ai-content',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(aiBrief(p)),signal:AbortSignal.timeout(100000)});
+    const result=await response.json().catch(()=>null);
+    if(!response.ok||!result||typeof result.draft!=='string'||!result.draft.trim())throw new Error(result?.error||'Backend AI chưa hoạt động. Hãy chạy server Node.js và thử lại.');
+    const patch={wDraft:result.draft.trim(),wStatus:'Đang viết',aiGeneratedAt:new Date().toISOString()};
+    const valid=cur=>aiEligible(cur)&&aiSnapshot(cur)===snapshot;
+    if(!valid(by('posts',id)))throw new Error('Brief hoặc trạng thái đã thay đổi; AI không ghi đè. Hãy thử lại nếu cần.');
+    const focused=document.activeElement;
+    if(edit?.coll==='posts'&&edit.it.id===id&&focused?.id==='f_wDraft'&&focused.value.trim())throw new Error('Bạn đang nhập bản thảo. AI không ghi đè.');
+    if(mode==='db'){
+      const ref=db.collection('posts').doc(id);
+      await db.runTransaction(async tx=>{
+        const doc=await tx.get(ref);
+        const cur=doc.exists?{id,...doc.data()}:null;
+        if(!valid(cur))throw new Error('Nội dung đã thay đổi; không ghi đè.');
+        tx.update(ref,patch);
+      });
+    }else{
+      // Read the latest persisted record, including changes from another tab.
+      const data=JSON.parse(localStorage.getItem(LKEY)||'null');
+      const cur=data?.posts?.find(x=>x.id===id);
+      if(!valid(cur))throw new Error('Bài đã thay đổi hoặc chưa lưu; AI không ghi đè.');
+      Object.assign(cur,patch);
+      localStorage.setItem(LKEY,JSON.stringify(data));
+      const i=S.posts.findIndex(x=>x.id===id);
+      if(i>=0)S.posts[i]={...S.posts[i],...patch};
+    }
+    toast('AI đã tạo bản nháp '+id+'. Kiểm tra trước khi nộp duyệt.');
+  }catch(e){aiErrors.set(id,e?.message||'Không tạo được bản nháp. Hãy thử lại.');}
+  finally{aiJobs.delete(id);render();}
+}
 
 /* ---------- lookups & derived ---------- */
 const by=(coll,id)=>S[coll].find(x=>x.id===id);
@@ -519,7 +584,7 @@ const sel=(o)=>({t:'sel',o});
 const F={
  projects:[['name','Tên dự án / chiến dịch',{w:1,req:1}],['goal','Mục tiêu',{t:'area',w:1}],['owner','Phụ trách',sel(members)],['priority','Ưu tiên',sel(()=>PRIO)],['status','Trạng thái',sel(()=>P_ST)],['start','Bắt đầu',{t:'date'}],['end','Hạn chót',{t:'date'}]],
  posts:[['title','Tiêu đề / ý tưởng bài',{w:1,req:1}],['project','Chiến dịch / dự án',{t:'sel',o:()=>S.projects.map(p=>[p.id,p.name])}],['ideaStatus','Trạng thái ý tưởng',sel(()=>IDEA_ST)],['pillar','Trụ cột nội dung',sel(()=>S.settings.pillars||[])],['format','Định dạng',sel(()=>S.settings.formats||[])],['objective','Mục tiêu',sel(()=>S.settings.objectives||[])],['channel','Kênh chính',sel(channels)],['owner','Phụ trách',sel(members)],['date','Ngày đăng dự kiến',{t:'date'}],['needDesign','Cần thiết kế?',sel(()=>['Có','Không'])],['brief','Brief / thông điệp chính',{t:'area',w:1}],
-  ['#','Viết bài'],['wStatus','Trạng thái viết',sel(()=>W_ST)],['wType','Loại bài viết',sel(()=>S.settings.writeTypes||[])],['writer','Người viết',sel(members)],['reviewer','Người duyệt',sel(members)],['draftDue','Hạn bản nháp',{t:'date'}],['reviewDue','Hạn duyệt',{t:'date'}],['words','Số từ mục tiêu',{t:'num'}],['wRounds','Số vòng sửa',{t:'num'}],['wLink','Link bản thảo',{w:1}],['wNote','Ghi chú',{t:'area',w:1}]],
+  ['#','Viết bài'],['wStatus','Trạng thái viết',sel(()=>W_ST)],['wType','Loại bài viết',sel(()=>S.settings.writeTypes||[])],['writer','Người viết',sel(members)],['reviewer','Người duyệt',sel(members)],['draftDue','Hạn bản nháp',{t:'date'}],['reviewDue','Hạn duyệt',{t:'date'}],['words','Số từ mục tiêu',{t:'num'}],['wRounds','Số vòng sửa',{t:'num'}],['wDraft','Bản nháp nội dung (AI / chỉnh sửa thủ công)',{t:'area',w:1}],['wLink','Link bản thảo',{w:1}],['wNote','Ghi chú',{t:'area',w:1}]],
  designs:[['post','Bài',{t:'sel',o:()=>S.posts.map(p=>[p.id,p.id+' · '+p.title]),w:1,req:1}],['item','Hạng mục / ấn phẩm',{w:1,req:1}],['type','Loại ấn phẩm',sel(()=>S.settings.designTypes||[])],['size','Kích thước / tỉ lệ'],['channel','Kênh sử dụng',sel(channels)],['status','Trạng thái',sel(()=>D_ST)],['designer','Người thiết kế',sel(members)],['reviewer','Người duyệt',sel(members)],['draftDue','Hạn bản nháp',{t:'date'}],['finalDue','Hạn final',{t:'date'}],['rounds','Số vòng sửa',{t:'num'}],['link','Link file (Canva / Figma / Drive)'],['note','Yêu cầu / ghi chú',{t:'area',w:1}]],
  dists:[['post','Bài',{t:'sel',o:()=>S.posts.map(p=>[p.id,p.id+' · '+p.title]),w:1,req:1}],['channel','Kênh',{...sel(channels),req:1}],['form','Hình thức',sel(()=>S.settings.distForms||[])],['date','Ngày đăng',{t:'date'}],['time','Giờ đăng',{t:'time'}],['poster','Người đăng',sel(members)],['planStatus','Trạng thái lịch',sel(()=>PLAN_ST)],['budget','Ngân sách QC (VNĐ)',{t:'num'}],['caption','Caption / nội dung kèm',{t:'area',w:1}],['hashtag','Hashtag / CTA',{w:1}],
   ['#','Kết quả đăng'],['pubStatus','Trạng thái đăng',sel(()=>PUB_ST)],['pubAt','Ngày đã đăng',{t:'date'}],['pubLink','Link bài đăng',{w:1}],['reach','Tiếp cận (reach)',{t:'num'}],['views','Lượt xem video',{t:'num'}],['reacts','Reaction / like',{t:'num'}],['comments','Bình luận',{t:'num'}],['shares','Chia sẻ / lưu',{t:'num'}],['clicks','Click / truy cập',{t:'num'}],['pubNote','Ghi chú / bài học',{t:'area',w:1}]],
@@ -536,7 +601,7 @@ function field([k,label,o={}],it){
   let inp;
   if(o.t==='sel'){const opts=o.o().map(x=>Array.isArray(x)?x:[x,x]);if(v&&!opts.some(x=>x[0]===v))opts.push([v,v]);
     inp=`<select class="f" id="${id}" data-k="${k}"><option value="">—</option>${opts.map(([a,b])=>`<option value="${h(a)}"${a===v?' selected':''}>${h(b||'(trống)')}</option>`).join('')}</select>`}
-  else if(o.t==='area')inp=`<textarea class="f" id="${id}" data-k="${k}">${h(v)}</textarea>`;
+  else if(o.t==='area')inp=`<textarea class="f" id="${id}" data-k="${k}"${k==='wDraft'?' rows="12" style="min-height:240px"':''}>${h(v)}</textarea>`;
   else if(o.t==='multi'){const arr=Array.isArray(v)?v:[];return `<div class="w"><span style="font-size:13px;font-weight:600;color:var(--mute)">${h(label)}</span><div class="checks" data-k="${k}" data-multi>${o.o().map(m=>`<label><input type="checkbox" value="${h(m)}"${arr.includes(m)?' checked':''}> ${h(m)}</label>`).join('')}</div></div>`}
   else if(o.t==='chk')return `<label class="w chk"><input type="checkbox" data-k="${k}" data-bool${v?' checked':''}> ${h(label)}</label>`;
   else if(o.t==='rng')inp=`<span class="rng"><input type="range" min="1" max="5" step="1" id="${id}" data-k="${k}" data-num value="${h(v||3)}"><b>${h(v||3)}</b></span>`;
@@ -554,7 +619,7 @@ const formOf=()=>edit.quick==='post'?F.quickPost:edit.quick==='sched'?F.quickDis
 function groups(list){const g=[['Thông tin',[]]];list.forEach(f=>{if(f[0]==='#')g.push([f[1],[]]);else g[g.length-1][1].push(f)});return g.filter(x=>x[1].length)}
 function stepper(p){const s=stage(p);if(s===6)return '<span class="chip c-idle">Đã hủy</span>';return `<ol class="stepper">${STAGES.slice(0,5).map((x,i)=>`<li class="${i+1<s?'done':i+1===s?'cur':''}"><span>${h(x[0].slice(3))}</span></li>`).join('')}</ol>`}
 function edTop(){const{coll,isNew}=edit;const it=isNew?edit.it:(by(coll,edit.it.id)||edit.it);let der='';
-  if(coll==='posts'&&!isNew){const nb=stepBtns(it);return stepper(it)+`<div class="derived">${chip(postWarn(it))}${it.date?`<span class="chip">Đăng ${h(fd(it.date))}</span>`:''}</div>`+(nb?`<div class="nexts"><span>Bước tiếp theo</span>${nb}</div>`:'')}
+  if(coll==='posts'&&!isNew){const nb=stepBtns(it);return stepper(it)+`<div class="derived">${chip(postWarn(it))}${it.date?`<span class="chip">Đăng ${h(fd(it.date))}</span>`:''}</div>`+(nb?`<div class="nexts"><span>Bước tiếp theo</span>${nb}</div>`:'')+aiPanel(it)}
   if(coll==='designs'&&!isNew){der=chip(dWarn(it));const nb=dStepBtns(it);if(nb)der+=nb}
   if(coll==='dists'&&!isNew){der=chip(distSt(it));if(isPub(it)&&num(it.reach))der+=`<span class="chip">ER ${pct(inter(it)/num(it.reach))}</span>`;if(!isPub(it)&&it.planStatus!=='Hủy')der+=`<button class="btn sm go" data-act="pubDist" data-id="${h(it.id)}">Đánh dấu đã đăng →</button>`}
   if(coll==='tasks'&&!isNew){der=chip(tWarn(it));if(it.status!=='Hoàn thành')der+=`<button class="btn sm go" data-act="taskDone" data-id="${h(it.id)}">Hoàn thành →</button>`}
@@ -935,6 +1000,7 @@ document.addEventListener('click',async e=>{
     else if(a==='add'){const pre={};if(t.dataset.post)pre.post=t.dataset.post;if(t.dataset.project)pre.project=t.dataset.project;if(t.dataset.date)pre.date=t.dataset.date;
       if(t.dataset.c==='dists')pre.planStatus='Dự kiến';if(t.dataset.c==='posts'){pre.ideaStatus='Ý tưởng mới';pre.needDesign='Không'}if(t.dataset.c==='tasks')pre.status='Chưa bắt đầu';if(t.dataset.c==='ideas'){pre.status='Mới';pre.date=TODAY}if(t.dataset.c==='meetings')pre.status='Sắp tới';if(t.dataset.c==='designs')pre.status='Chờ brief';
       if(!(edit&&$('#drawer').classList.contains('open')))edit=null;openEd(t.dataset.c,null,pre)}
+    else if(a==='aiDraft'){queueAI(t.dataset.id)}
     else if(a==='step'){if(!$('#drawer').classList.contains('open'))edit=null;await doStep(t.dataset.s,t.dataset.id,t.dataset.x)}
     else if(a==='pubDist')await pubDist(t.dataset.id);
     else if(a==='taskDone'){const x={...by('tasks',t.dataset.id),status:'Hoàn thành'};if(!x.doneDate)x.doneDate=TODAY;celebrate='Xong một task! Gõ phím tiếp thôi.';await put('tasks',x)}
