@@ -327,6 +327,13 @@ details.grp>.form{padding:0 16px 16px}
 .hero .who .btn{background:#ffffff14;border-color:transparent;color:#fff}
 .hero .who .btn.on{background:#fff;color:var(--plum)}
 .pad{padding:18px 20px}
+textarea.f.big{min-height:280px;line-height:1.6}
+.aibox{background:linear-gradient(135deg,color-mix(in srgb,var(--rose) 10%,var(--card)),var(--card));border-radius:16px;padding:14px 16px;box-shadow:var(--sh)}
+.aibox h3{margin-bottom:10px}.aibox h3 span::before{content:"✦ ";color:var(--rose)}
+.aibox h3 small{font-weight:500;color:var(--mute);font-size:12px}
+.airow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.airow input.f{flex:1 1 220px;min-height:36px;font-size:14px}
+.ailive{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:12px 14px;max-height:320px;overflow:auto;font-size:14px;line-height:1.6;margin-bottom:8px;border:1px dashed var(--rose)}
+.ai-on{animation:pl 1.4s ease-in-out infinite}@keyframes pl{50%{opacity:.5}}
 .form>div.w{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}
 
 .seg.sm{max-width:100%;overflow-x:auto}.seg.sm button{white-space:nowrap;min-height:36px;padding:6px 11px;font-size:13px}
@@ -373,36 +380,6 @@ details.grp>.form{padding:0 16px 16px}
 .idea .mini select.f{min-width:76px}
 @media(max-width:760px){.idea{grid-template-columns:56px minmax(0,1fr)}.idea .score{display:grid}.idea .ir{grid-column:1/-1}.hm img{width:64px;height:64px}.kpi strong{font-size:28px}}
 .toast{border-radius:14px}
-/* Notification center */
-.top{position:relative;padding-right:54px;min-height:44px}
-.notice-wrap{position:absolute;right:0;top:0;z-index:10}
-.notice-bell{position:relative;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:13px;background:var(--card);cursor:pointer;color:var(--ink)}
-.notice-bell:hover,.notice-bell[aria-expanded=true]{border-color:var(--rose);color:var(--rose)}
-.notice-count{position:absolute;right:-6px;top:-6px;background:#c8508a;color:white;min-width:21px;height:21px;border:2px solid var(--bg);border-radius:99px;display:grid;place-items:center;padding:0 4px;font-size:10px;font-weight:800}
-.notice-panel{position:absolute;right:0;top:54px;width:min(390px,calc(100vw - 32px));border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 16px 40px #20102b28;overflow:hidden;text-align:left}
-.notice-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 16px 11px}
-.notice-head h2{font-size:17px;font-weight:800}
-.notice-link{border:0;background:none;color:var(--rose);font-size:12px;font-weight:700;cursor:pointer;padding:5px}
-.notice-link:disabled{opacity:.45;cursor:default}
-.notice-filters{display:flex;gap:7px;padding:0 16px 12px;border-bottom:1px solid var(--line)}
-.notice-tab{border:0;border-radius:99px;background:transparent;color:var(--mute);padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
-.notice-tab.on{background:var(--soft);color:var(--rose)}
-.notice-list{overflow:auto;max-height:min(440px,65vh)}
-.notice-row{border:0;border-bottom:1px solid var(--line);background:transparent;width:100%;display:flex;align-items:flex-start;gap:11px;padding:13px 16px;text-align:left;cursor:pointer}
-.notice-row:last-child{border:0}.notice-row.unread{background:var(--soft)}
-.notice-row:hover{background:var(--bg)}
-.notice-symbol{flex:0 0 38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--rose)}
-.notice-symbol.ai{background:var(--lilac);color:var(--ink)}
-.notice-symbol.approved,.notice-symbol.idea{background:var(--mint);color:var(--ink)}
-.notice-symbol.design{background:var(--amber);color:var(--ink)}
-.notice-symbol.writing{background:var(--sky);color:var(--ink)}
-.notice-copy{flex:1;display:grid;gap:3px;overflow-wrap:anywhere}
-.notice-copy strong{font-size:13px;line-height:1.35}
-.notice-copy span{font-size:13px;color:var(--ink);line-height:1.45}
-.notice-copy small{font-size:11px;color:var(--mute)}
-.notice-dot{flex:0 0 8px;height:8px;border-radius:50%;background:var(--rose);margin-top:7px}
-.notice-empty{padding:28px 16px;text-align:center;color:var(--mute);font-size:13px}
-@media(max-width:600px){.top{padding-right:50px}.top .tools{flex-basis:100%}.notice-panel{max-width:calc(100vw - 28px)}}
 </style>
 <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dtitle"><div class="bg" data-act="close"></div><div class="pn" id="panel"></div></div>
 <div class="toast" id="toast"><img id="timg" alt=""><span id="tmsg"></span><button id="undo">Hoàn tác</button></div>
@@ -458,19 +435,18 @@ let mode='loading',db=null,readOnly=false;
 const LKEY='affina-truyenthong-v1';
 function loadLocal(){let d=null;try{d=JSON.parse(localStorage.getItem(LKEY))}catch(e){}
   d=d||SEED;COLLS.forEach(c=>S[c]=(d[c]||[]).map(x=>({id:x.id||x.code,...x})));S.settings=d.settings||SEED.settings;}
-function saveLocal(){try{const o={settings:S.settings};COLLS.forEach(c=>o[c]=S[c]);localStorage.setItem(LKEY,JSON.stringify(o))}catch(e){return false}notifyAll(S);return true}
+function saveLocal(){try{const o={settings:S.settings};COLLS.forEach(c=>o[c]=S[c]);localStorage.setItem(LKEY,JSON.stringify(o))}catch(e){}}
 const clean=o=>{const r={};for(const[k,v]of Object.entries(o)){if(k==='id'||v===undefined)continue;if(v===''||v===null)continue;r[k]=v}return r};
 const undoStack=[];
 async function put(coll,item,{silent,noUndo}={}){
   const prev=S[coll].find(x=>x.id===item.id);
-  const auto=coll==='posts'&&!noUndo&&markAIApproval(prev,item);
   if(!noUndo)undoStack.push({coll,id:item.id,prev:prev?{...prev}:null});
   const i=S[coll].findIndex(x=>x.id===item.id);
   if(i>=0)S[coll][i]={...item};else S[coll].push({...item});
-  if(mode==='db'){try{await db.collection(coll).doc(item.id).set(clean(item));noticeSync(coll,[item],false)}catch(e){fail(e);return false}}
-  else if(!saveLocal()){fail({code:'quota_exceeded'});return false}
+  if(mode==='db'){try{await db.collection(coll).doc(item.id).set(clean(item))}catch(e){fail(e);return false}}
+  else saveLocal();
   if(celebrate){toast(celebrate,'type');celebrate=null}else if(!silent)toast(prev?'Đã lưu '+NAMES[coll]:'Đã thêm '+NAMES[coll]);
-  render();if(auto)queueAI(item.id);return true;
+  render();return true;
 }
 async function del(coll,id){
   const prev=S[coll].find(x=>x.id===id);if(!prev)return;
@@ -484,147 +460,18 @@ async function restore(u){
   else{S[u.coll]=S[u.coll].filter(x=>x.id!==u.id);if(mode==='db'){try{await db.collection(u.coll).doc(u.id).delete()}catch(e){fail(e)}}else saveLocal();render()}}
 async function undo(){const u=undoStack.pop();if(!u)return;$('#toast').classList.remove('show');
   if(u.group){for(const x of [...u.group].reverse())await restore(x);toast('Đã hoàn tác '+u.group.length+' thay đổi')}else await restore(u)}
-async function putMany(list,msg,pc){const grp=[], auto=[];
+async function putMany(list,msg,pc){const grp=[];
   for(const[coll,it0] of list){const it={...it0};if(!it.id){it.id=nextCode(coll);it.code=it.id}
-    const prev=S[coll].find(x=>x.id===it.id);const shouldAI=coll==='posts'&&markAIApproval(prev,it);grp.push({coll,id:it.id,prev:prev?{...prev}:null});
+    const prev=S[coll].find(x=>x.id===it.id);grp.push({coll,id:it.id,prev:prev?{...prev}:null});
     const i=S[coll].findIndex(x=>x.id===it.id);if(i>=0)S[coll][i]=it;else S[coll].push(it);
-    if(mode==='db'){try{await db.collection(coll).doc(it.id).set(clean(it));noticeSync(coll,[it],false)}catch(e){fail(e);break}}if(shouldAI)auto.push(it.id)}
-  const stored=mode==='db'||saveLocal();undoStack.push({group:grp});if(!stored)fail({code:'quota_exceeded'});else{if(msg)toast(msg,pc);auto.forEach(queueAI)}render();return grp}
+    if(mode==='db'){try{await db.collection(coll).doc(it.id).set(clean(it))}catch(e){fail(e);break}}}
+  if(mode!=='db')saveLocal();undoStack.push({group:grp});if(msg)toast(msg,pc);render();return grp}
 async function putSettings(st){S.settings=st;if(mode==='db'){try{await db.doc('config/settings').set(st)}catch(e){fail(e);return}}else saveLocal();toast('Đã lưu cài đặt');render()}
 function fail(e){if(e&&e.code==='invalid_argument'){readOnly=true;banner('Bạn đang ở quyền chỉ xem nên không lưu được thay đổi. Chủ trang có thể nâng quyền lên Contributor để bạn chỉnh sửa.')}
   else if(e&&e.code==='quota_exceeded')banner('Kho dữ liệu đã đầy, hãy xóa bớt mục cũ.');else banner('Không lưu được ('+h(e&&e.code||'lỗi')+'). Thử lại sau giây lát.');}
 let tt;function toast(m,pic){$('#tmsg').textContent=m;$('#undo').style.display=undoStack.length?'':'none';const T=$('#toast');T.classList.toggle('cele',!!pic);if(pic){$('#timg').src=IMG[pic];}T.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),5000)}
 let bannerMsg='';function banner(m){bannerMsg=m;render()}
 const nextCode=coll=>{const[p,n]=PREFIX[coll];let mx=0;S[coll].forEach(x=>{const m=String(x.code||'').match(/(\d+)$/);if(m)mx=Math.max(mx,+m[1])});let c;do{mx++;c=p+String(mx).padStart(n,'0')}while(S[coll].some(x=>x.id===c));return c};
-
-/* ---------- AI Content Writer ---------- */
-const aiJobs=new Map(), aiErrors=new Map();
-let aiTail=Promise.resolve();
-const aiEligible=p=>!!p&&p.ideaStatus==='Đã duyệt'&&['','Chưa viết','Đang viết'].includes(p.wStatus||'')&&!String(p.wDraft||'').trim()&&!String(p.wLink||'').trim();
-function markAIApproval(prev,item){
-  if(prev?.ideaStatus==='Đã duyệt'||!aiEligible(item))return false;
-  // Token excludes a result from an earlier, undone approval.
-  item.aiApprovalId=globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random();
-  return true;
-}
-function aiBrief(p){
-  const proj=S.projects.find(x=>x.id===p.project)||{};
-  return {ideaStatus:p.ideaStatus,title:p.title,brief:p.brief,pillar:p.pillar,format:p.format,objective:p.objective,channel:p.channel,wType:p.wType,wNote:p.wNote,projectName:proj.name,projectGoal:proj.goal,date:p.date,words:p.words};
-}
-function aiSnapshot(p){return JSON.stringify([p.aiApprovalId||'',p.wStatus||'',aiBrief(p)])}
-function aiPanel(p){
-  if(p.ideaStatus!=='Đã duyệt')return '';
-  const pending=aiJobs.has(p.id), err=aiErrors.get(p.id), eligible=aiEligible(p);
-  if(!pending&&!err&&!eligible&&!p.wDraft)return '';
-  return `<div class="sub"><h3>AI Content Writer</h3><p class="note">${pending?'AI đang tạo bản nháp... Bạn vẫn có thể viết thủ công.':err?h(err):p.wDraft?'Bản nháp nằm trong mục Viết bài. Hãy kiểm tra, chỉnh sửa và duyệt khi sẵn sàng.':eligible?'AI viết từ chủ đề và brief đã duyệt, sau đó gửi bản nháp chờ duyệt.':''}</p>${eligible&&!pending?`<button class="btn sm" data-act="aiDraft" data-id="${h(p.id)}">${err?'Thử lại với AI':'Tạo bản nháp bằng AI'}</button>`:''}</div>`;
-}
-function queueAI(id){
-  if(aiJobs.has(id)||!aiEligible(by('posts',id)))return;
-  const snapshot=aiSnapshot(by('posts',id));
-  aiJobs.set(id,true);aiErrors.delete(id);render();
-  aiTail=aiTail.then(()=>runAI(id,snapshot)).catch(()=>{});
-}
-async function runAI(id,snapshot){
-  try{
-    const p=by('posts',id);
-    if(!aiEligible(p)||aiSnapshot(p)!==snapshot)return;
-    if(readOnly)throw new Error('Bạn không có quyền lưu bản nháp.');
-    if(mode==='db'&&typeof db?.runTransaction!=='function')throw new Error('Kho dữ liệu dùng chung chưa hỗ trợ lưu AI an toàn. Cần backend và tích hợp transaction; vẫn có thể viết thủ công.');
-    const response=await fetch('/api/ai-content',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(aiBrief(p)),signal:AbortSignal.timeout(100000)});
-    const result=await response.json().catch(()=>null);
-    if(!response.ok||!result||typeof result.draft!=='string'||!result.draft.trim())throw new Error(result?.error||'Không kết nối được backend AI tại địa chỉ website này. Nếu đang mở GitHub Pages hoặc file HTML, hãy chạy npm start trong thư mục dự án rồi mở http://127.0.0.1:3000 và thử lại.');
-    const patch={wDraft:result.draft.trim(),wStatus:'Chờ duyệt',aiGeneratedAt:new Date().toISOString()};
-    const valid=cur=>aiEligible(cur)&&aiSnapshot(cur)===snapshot;
-    if(!valid(by('posts',id)))throw new Error('Brief hoặc trạng thái đã thay đổi; AI không ghi đè. Hãy thử lại nếu cần.');
-    const focused=document.activeElement;
-    if(edit?.coll==='posts'&&edit.it.id===id&&focused?.id==='f_wDraft'&&focused.value.trim())throw new Error('Bạn đang nhập bản thảo. AI không ghi đè.');
-    if(mode==='db'){
-      const ref=db.collection('posts').doc(id);
-      await db.runTransaction(async tx=>{
-        const doc=await tx.get(ref);
-        const cur=doc.exists?{id,...doc.data()}:null;
-        if(!valid(cur))throw new Error('Nội dung đã thay đổi; không ghi đè.');
-        tx.update(ref,patch);
-      });
-      noticeSync('posts',[{...p,...patch}],false);
-    }else{
-      // Read the latest persisted record, including changes from another tab.
-      const data=JSON.parse(localStorage.getItem(LKEY)||'null');
-      const cur=data?.posts?.find(x=>x.id===id);
-      if(!valid(cur))throw new Error('Bài đã thay đổi hoặc chưa lưu; AI không ghi đè.');
-      Object.assign(cur,patch);
-      localStorage.setItem(LKEY,JSON.stringify(data));
-      notifyAll(data);
-      const i=S.posts.findIndex(x=>x.id===id);
-      if(i>=0)S.posts[i]={...S.posts[i],...patch};
-    }
-    toast('AI đã tạo bản nháp '+id+'. Đang chờ bạn duyệt.');
-  }catch(e){aiErrors.set(id,e?.message||'Không tạo được bản nháp. Hãy thử lại.');}
-  finally{aiJobs.delete(id);render();}
-}
-
-/* ---------- in-app notifications ---------- */
-const NOTICE_KEY='affina-thongbao-v2-';
-let noticeOpen=false,noticeFilter='all',noticeMode='',noticeState=null;
-const noticeColls=['posts','designs'];
-function noticeLoad(){
-  if(noticeMode===mode&&noticeState)return noticeState;
-  noticeMode=mode;
-  try{noticeState=JSON.parse(localStorage.getItem(NOTICE_KEY+mode)||'null')}catch(_){noticeState=null}
-  if(!noticeState||!Array.isArray(noticeState.events)||!noticeState.seen||!noticeState.initialized)
-    noticeState={events:[],seen:{},initialized:{}};
-  return noticeState;
-}
-function noticeSave(){try{localStorage.setItem(NOTICE_KEY+mode,JSON.stringify(noticeState))}catch(_){}}
-const noticeSignature=(coll,p)=>coll==='posts'?{idea:p.ideaStatus||'',writing:p.wStatus||'',ai:p.aiGeneratedAt||''}:{design:p.status||''};
-const noticeTitle=(coll,p)=>coll==='posts'?(p.title||p.id):(p.item||p.id);
-function noticeAdd(st,coll,p,type,label){
-  const id=globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random();
-  st.events.unshift({id,coll,record:p.id,type,label,title:noticeTitle(coll,p),time:new Date().toISOString(),readBy:[]});
-}
-function noticeSync(coll,items,full=true){
-  if(!noticeColls.includes(coll)||mode==='loading'||!Array.isArray(items))return;
-  const st=noticeLoad(), first=!st.initialized[coll];
-  let changed=first;
-  const current=new Set();
-  for(const p of items){
-    if(!p?.id)continue;
-    const key=coll+':'+p.id;current.add(key);
-    const prev=st.seen[key],next=noticeSignature(coll,p);
-    if(prev&&JSON.stringify(prev)===JSON.stringify(next))continue;
-    st.seen[key]=next;changed=true;
-    if(coll==='posts'){
-      if(!first&&next.idea==='Đã duyệt'&&prev?.idea!==next.idea)noticeAdd(st,coll,p,'idea','Ý tưởng đã được duyệt');
-      if(next.idea==='Đã duyệt'&&next.ai&&next.ai!==prev?.ai&&next.writing==='Chờ duyệt')noticeAdd(st,coll,p,'ai','AI đã viết xong · Chờ duyệt');
-      else if(next.idea==='Đã duyệt'&&next.writing==='Chờ duyệt'&&prev?.writing!==next.writing)noticeAdd(st,coll,p,'writing','Bài viết đang chờ duyệt');
-      else if(!first&&next.writing==='Đã duyệt'&&prev?.writing!==next.writing)noticeAdd(st,coll,p,'approved','Bài viết đã được duyệt');
-      else if(!first&&next.writing==='Cần sửa'&&prev?.writing!==next.writing)noticeAdd(st,coll,p,'fix','Bài viết cần chỉnh sửa');
-    }else{
-      if(next.design==='Chờ duyệt'&&prev?.design!==next.design)noticeAdd(st,coll,p,'design','Thiết kế đã xong · Chờ duyệt');
-      else if(!first&&next.design==='Hoàn tất'&&prev?.design!==next.design)noticeAdd(st,coll,p,'approved','Thiết kế đã được duyệt');
-      else if(!first&&next.design==='Cần sửa'&&prev?.design!==next.design)noticeAdd(st,coll,p,'fix','Thiết kế cần chỉnh sửa');
-    }
-  }
-  if(full)for(const key of Object.keys(st.seen))if(key.startsWith(coll+':')&&!current.has(key)){delete st.seen[key];changed=true}
-  if(first)st.initialized[coll]=true;
-  if(changed){st.events=st.events.slice(0,150);noticeSave()}
-}
-function notifyAll(data){for(const coll of noticeColls)noticeSync(coll,data[coll]||[])}
-const noticeUnread=(n,who)=>!(n.readBy||[]).includes(who);
-function noticeMark(id,who){
-  const st=noticeLoad();for(const n of st.events)if((!id||n.id===id)&&noticeUnread(n,who)){n.readBy=n.readBy||[];n.readBy.push(who)}
-  noticeSave();
-}
-const noticeWho=()=>UI.me||'__device__';
-function noticeIcon(type){
-  const paths={idea:'M5 12l4 4L19 6',approved:'M5 12l4 4L19 6',ai:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',design:'M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6',writing:'M5 19h3L20 7l-3-3L5 16zM14 7l3 3',fix:'M12 8v5M12 17h.01M10 3h4l8 16H2z'};
-  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[type]||paths.writing}"/></svg>`;
-}
-function noticeHTML(){
-  const who=noticeWho(),st=noticeLoad(),count=st.events.filter(n=>noticeUnread(n,who)).length;
-  const list=st.events.filter(n=>noticeFilter==='all'||noticeUnread(n,who));
-  return `<div class="notice-wrap" id="notice-wrap"><button type="button" class="notice-bell" data-act="noticeToggle" aria-label="Thông báo${count?', '+count+' chưa đọc':''}" aria-expanded="${noticeOpen}" aria-controls="notice-panel" title="Thông báo"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>${count?`<span class="notice-count">${count>99?'99+':count}</span>`:''}</button>${noticeOpen?`<section class="notice-panel" id="notice-panel" aria-label="Thông báo"><div class="notice-head"><h2>Thông báo</h2><button type="button" class="notice-link" data-act="noticeAll"${count?'':' disabled'}>Đọc tất cả</button></div><div class="notice-filters"><button class="notice-tab ${noticeFilter==='all'?'on':''}" data-act="noticeFilter" data-v="all" aria-pressed="${noticeFilter==='all'}">Tất cả</button><button class="notice-tab ${noticeFilter==='unread'?'on':''}" data-act="noticeFilter" data-v="unread" aria-pressed="${noticeFilter==='unread'}">Chưa đọc (${count})</button></div><div class="notice-list">${list.length?list.map(n=>`<button type="button" class="notice-row ${noticeUnread(n,who)?'unread':''}" data-act="noticeOpen" data-id="${h(n.id)}"><span class="notice-symbol ${h(n.type)}">${noticeIcon(n.type)}</span><span class="notice-copy"><strong>${h(n.label)}</strong><span>${h(n.title)}</span><small>${h(n.record)} · ${h(new Date(n.time).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}))}</small></span>${noticeUnread(n,who)?'<i class="notice-dot" aria-label="Chưa đọc"></i>':''}</button>`).join(''):'<div class="notice-empty">Không có thông báo'+(noticeFilter==='unread'?' chưa đọc':'')+'.</div>'}</div></section>`:''}</div>`;
-}
 
 /* ---------- lookups & derived ---------- */
 const by=(coll,id)=>S[coll].find(x=>x.id===id);
@@ -679,7 +526,7 @@ const sel=(o)=>({t:'sel',o});
 const F={
  projects:[['name','Tên dự án / chiến dịch',{w:1,req:1}],['goal','Mục tiêu',{t:'area',w:1}],['owner','Phụ trách',sel(members)],['priority','Ưu tiên',sel(()=>PRIO)],['status','Trạng thái',sel(()=>P_ST)],['start','Bắt đầu',{t:'date'}],['end','Hạn chót',{t:'date'}]],
  posts:[['title','Tiêu đề / ý tưởng bài',{w:1,req:1}],['project','Chiến dịch / dự án',{t:'sel',o:()=>S.projects.map(p=>[p.id,p.name])}],['ideaStatus','Trạng thái ý tưởng',sel(()=>IDEA_ST)],['pillar','Trụ cột nội dung',sel(()=>S.settings.pillars||[])],['format','Định dạng',sel(()=>S.settings.formats||[])],['objective','Mục tiêu',sel(()=>S.settings.objectives||[])],['channel','Kênh chính',sel(channels)],['owner','Phụ trách',sel(members)],['date','Ngày đăng dự kiến',{t:'date'}],['needDesign','Cần thiết kế?',sel(()=>['Có','Không'])],['brief','Brief / thông điệp chính',{t:'area',w:1}],
-  ['#','Viết bài'],['wStatus','Trạng thái viết',sel(()=>W_ST)],['wType','Loại bài viết',sel(()=>S.settings.writeTypes||[])],['writer','Người viết',sel(members)],['reviewer','Người duyệt',sel(members)],['draftDue','Hạn bản nháp',{t:'date'}],['reviewDue','Hạn duyệt',{t:'date'}],['words','Số từ mục tiêu',{t:'num'}],['wRounds','Số vòng sửa',{t:'num'}],['wDraft','Bản nháp nội dung (AI / chỉnh sửa thủ công)',{t:'area',w:1}],['wLink','Link bản thảo',{w:1}],['wNote','Ghi chú',{t:'area',w:1}]],
+  ['#','Viết bài'],['draft','Bản nháp bài viết',{t:'area',w:1,big:1}],['wStatus','Trạng thái viết',sel(()=>W_ST)],['wType','Loại bài viết',sel(()=>S.settings.writeTypes||[])],['writer','Người viết',sel(members)],['reviewer','Người duyệt',sel(members)],['draftDue','Hạn bản nháp',{t:'date'}],['reviewDue','Hạn duyệt',{t:'date'}],['words','Số từ mục tiêu',{t:'num'}],['wRounds','Số vòng sửa',{t:'num'}],['wLink','Link bản thảo',{w:1}],['wNote','Ghi chú',{t:'area',w:1}]],
  designs:[['post','Bài',{t:'sel',o:()=>S.posts.map(p=>[p.id,p.id+' · '+p.title]),w:1,req:1}],['item','Hạng mục / ấn phẩm',{w:1,req:1}],['type','Loại ấn phẩm',sel(()=>S.settings.designTypes||[])],['size','Kích thước / tỉ lệ'],['channel','Kênh sử dụng',sel(channels)],['status','Trạng thái',sel(()=>D_ST)],['designer','Người thiết kế',sel(members)],['reviewer','Người duyệt',sel(members)],['draftDue','Hạn bản nháp',{t:'date'}],['finalDue','Hạn final',{t:'date'}],['rounds','Số vòng sửa',{t:'num'}],['link','Link file (Canva / Figma / Drive)'],['note','Yêu cầu / ghi chú',{t:'area',w:1}]],
  dists:[['post','Bài',{t:'sel',o:()=>S.posts.map(p=>[p.id,p.id+' · '+p.title]),w:1,req:1}],['channel','Kênh',{...sel(channels),req:1}],['form','Hình thức',sel(()=>S.settings.distForms||[])],['date','Ngày đăng',{t:'date'}],['time','Giờ đăng',{t:'time'}],['poster','Người đăng',sel(members)],['planStatus','Trạng thái lịch',sel(()=>PLAN_ST)],['budget','Ngân sách QC (VNĐ)',{t:'num'}],['caption','Caption / nội dung kèm',{t:'area',w:1}],['hashtag','Hashtag / CTA',{w:1}],
   ['#','Kết quả đăng'],['pubStatus','Trạng thái đăng',sel(()=>PUB_ST)],['pubAt','Ngày đã đăng',{t:'date'}],['pubLink','Link bài đăng',{w:1}],['reach','Tiếp cận (reach)',{t:'num'}],['views','Lượt xem video',{t:'num'}],['reacts','Reaction / like',{t:'num'}],['comments','Bình luận',{t:'num'}],['shares','Chia sẻ / lưu',{t:'num'}],['clicks','Click / truy cập',{t:'num'}],['pubNote','Ghi chú / bài học',{t:'area',w:1}]],
@@ -696,7 +543,7 @@ function field([k,label,o={}],it){
   let inp;
   if(o.t==='sel'){const opts=o.o().map(x=>Array.isArray(x)?x:[x,x]);if(v&&!opts.some(x=>x[0]===v))opts.push([v,v]);
     inp=`<select class="f" id="${id}" data-k="${k}"><option value="">—</option>${opts.map(([a,b])=>`<option value="${h(a)}"${a===v?' selected':''}>${h(b||'(trống)')}</option>`).join('')}</select>`}
-  else if(o.t==='area')inp=`<textarea class="f" id="${id}" data-k="${k}"${k==='wDraft'?' rows="12" style="min-height:240px"':''}>${h(v)}</textarea>`;
+  else if(o.t==='area')inp=`<textarea class="f${o.big?' big':''}" id="${id}" data-k="${k}">${h(v)}</textarea>`;
   else if(o.t==='multi'){const arr=Array.isArray(v)?v:[];return `<div class="w"><span style="font-size:13px;font-weight:600;color:var(--mute)">${h(label)}</span><div class="checks" data-k="${k}" data-multi>${o.o().map(m=>`<label><input type="checkbox" value="${h(m)}"${arr.includes(m)?' checked':''}> ${h(m)}</label>`).join('')}</div></div>`}
   else if(o.t==='chk')return `<label class="w chk"><input type="checkbox" data-k="${k}" data-bool${v?' checked':''}> ${h(label)}</label>`;
   else if(o.t==='rng')inp=`<span class="rng"><input type="range" min="1" max="5" step="1" id="${id}" data-k="${k}" data-num value="${h(v||3)}"><b>${h(v||3)}</b></span>`;
@@ -714,7 +561,7 @@ const formOf=()=>edit.quick==='post'?F.quickPost:edit.quick==='sched'?F.quickDis
 function groups(list){const g=[['Thông tin',[]]];list.forEach(f=>{if(f[0]==='#')g.push([f[1],[]]);else g[g.length-1][1].push(f)});return g.filter(x=>x[1].length)}
 function stepper(p){const s=stage(p);if(s===6)return '<span class="chip c-idle">Đã hủy</span>';return `<ol class="stepper">${STAGES.slice(0,5).map((x,i)=>`<li class="${i+1<s?'done':i+1===s?'cur':''}"><span>${h(x[0].slice(3))}</span></li>`).join('')}</ol>`}
 function edTop(){const{coll,isNew}=edit;const it=isNew?edit.it:(by(coll,edit.it.id)||edit.it);let der='';
-  if(coll==='posts'&&!isNew){const nb=stepBtns(it);return stepper(it)+`<div class="derived">${chip(postWarn(it))}${it.date?`<span class="chip">Đăng ${h(fd(it.date))}</span>`:''}</div>`+(nb?`<div class="nexts"><span>Bước tiếp theo</span>${nb}</div>`:'')+aiPanel(it)}
+  if(coll==='posts'&&!isNew){const nb=stepBtns(it);return stepper(it)+`<div class="derived">${chip(postWarn(it))}${it.date?`<span class="chip">Đăng ${h(fd(it.date))}</span>`:''}</div>`+(nb?`<div class="nexts"><span>Bước tiếp theo</span>${nb}</div>`:'')}
   if(coll==='designs'&&!isNew){der=chip(dWarn(it));const nb=dStepBtns(it);if(nb)der+=nb}
   if(coll==='dists'&&!isNew){der=chip(distSt(it));if(isPub(it)&&num(it.reach))der+=`<span class="chip">ER ${pct(inter(it)/num(it.reach))}</span>`;if(!isPub(it)&&it.planStatus!=='Hủy')der+=`<button class="btn sm go" data-act="pubDist" data-id="${h(it.id)}">Đánh dấu đã đăng →</button>`}
   if(coll==='tasks'&&!isNew){der=chip(tWarn(it));if(it.status!=='Hoàn thành')der+=`<button class="btn sm go" data-act="taskDone" data-id="${h(it.id)}">Hoàn thành →</button>`}
@@ -723,7 +570,7 @@ function edTop(){const{coll,isNew}=edit;const it=isNew?edit.it:(by(coll,edit.it.
   return der?`<div class="derived">${der}</div>`:''}
 function edSub(){const{coll,isNew}=edit;if(isNew)return '';const it=by(coll,edit.it.id)||edit.it;
   if(coll==='posts'){const dz=designsOf(it.id),dl=distsOf(it.id).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
-    return `<div class="sub"><h3>Lịch đăng (${dl.length}) <button class="btn sm" data-act="step" data-s="sched" data-id="${h(it.id)}">+ Kênh đăng</button></h3><div class="list">${dl.map(d=>`<div class="row" data-open="dists" data-id="${h(d.id)}"><span class="chip" style="background:${chColor(d.channel)};color:#fff">${h(chShort(d.channel))}</span><span class="t">${d.date?fd(d.date)+(d.time?' · '+h(d.time):''):'Chưa đặt ngày'}</span>${isPub(d)||d.planStatus==='Hủy'?chip(distSt(d)):`<button class="btn sm go" data-act="pubDist" data-id="${h(d.id)}">Đã đăng</button>`}</div>`).join('')||'<div class="empty">Chưa lên lịch kênh nào.</div>'}</div></div>
+    return (stage(it)>=2&&stage(it)<6||it.draft?aiBox(it):'')+`<div class="sub"><h3>Lịch đăng (${dl.length}) <button class="btn sm" data-act="step" data-s="sched" data-id="${h(it.id)}">+ Kênh đăng</button></h3><div class="list">${dl.map(d=>`<div class="row" data-open="dists" data-id="${h(d.id)}"><span class="chip" style="background:${chColor(d.channel)};color:#fff">${h(chShort(d.channel))}</span><span class="t">${d.date?fd(d.date)+(d.time?' · '+h(d.time):''):'Chưa đặt ngày'}</span>${isPub(d)||d.planStatus==='Hủy'?chip(distSt(d)):`<button class="btn sm go" data-act="pubDist" data-id="${h(d.id)}">Đã đăng</button>`}</div>`).join('')||'<div class="empty">Chưa lên lịch kênh nào.</div>'}</div></div>
     <div class="sub"><h3>Thiết kế (${dz.length}) <button class="btn sm" data-act="step" data-s="d-add" data-id="${h(it.id)}">+ Hạng mục</button></h3><div class="list">${dz.map(d=>`<div class="row" data-open="designs" data-id="${h(d.id)}"><span class="t">${h(d.item||d.id)}</span>${chip(dWarn(d))}${inl('designs',d,'status',D_ST)}</div>`).join('')||`<div class="empty">${it.needDesign==='Có'?'Chưa có hạng mục thiết kế.':'Bài này không cần thiết kế.'}</div>`}</div></div>`}
   if(coll==='projects'){const ps=S.posts.filter(p=>p.project===it.id),ts=S.tasks.filter(t=>t.project===it.id);
     return `<div class="sub"><h3>Bài thuộc dự án (${ps.length})</h3><div class="list">${ps.map(p=>`<div class="row" data-open="posts" data-id="${h(p.id)}"><span class="t">${h(p.title)}</span><span class="chip" style="background:${STAGES[stage(p)-1][1]}">${h(STAGES[stage(p)-1][0])}</span></div>`).join('')||'<div class="empty">Chưa gắn bài nào. Mở một bài và chọn dự án này.</div>'}</div></div>
@@ -769,7 +616,7 @@ async function saveEd(){const it=readForm();const req=missing(it);
   if(req){const el=$('#f_'+req[0]);el&&el.focus();toast('Cần nhập: '+req[1]);return}
   if(edit.quick==='post'){const post={id:it.id,code:it.id,title:it.title,project:it.project,owner:it.owner,writer:it.writer,needDesign:it.needDesign||'Không',date:it.date,brief:it.brief,channel:(it.channels||[])[0]||'',ideaStatus:it.approved?'Đã duyệt':'Ý tưởng mới',wStatus:'Chưa viết'};
     const L=[['posts',post],...(it.channels||[]).map(c=>['dists',{post:it.id,channel:c,date:it.date,time:it.time,poster:it.owner,planStatus:it.date?'Đã lên lịch':'Dự kiến'}])];
-    closeEd();await putMany(L,`Đã tạo bài ${it.id}${L.length>1?' và '+(L.length-1)+' lịch đăng':''}`,'type');return}
+    closeEd();await putMany(L,`Đã tạo bài ${it.id}${L.length>1?' và '+(L.length-1)+' lịch đăng':''}`,'type');if(it.approved&&aiOK&&S.settings.aiAuto!==false)aiWrite(it.id);return}
   if(edit.quick==='sched'){const L=it.channels.map(c=>['dists',{post:it.post,channel:c,date:it.date,time:it.time,poster:it.poster,form:it.form,planStatus:it.date?'Đã lên lịch':'Dự kiến'}]);
     const back=edit.back;closeEd();await putMany(L,`Đã lên lịch ${L.length} kênh`);if(back){edit=back;edit.it={...by(edit.coll,edit.it.id)||edit.it};drawEd()}return}
   applyRules(edit.coll,it);const ok=await put(edit.coll,it);if(!ok)return;
@@ -781,11 +628,64 @@ async function autosave(src){if(!edit||edit.isNew)return;const f=src.closest('[d
   if(ok){edit.it={...it};const t=new Date();const s2=$('#svst');if(s2)s2.innerHTML=`Đã lưu ${pad(t.getHours())}:${pad(t.getMinutes())} · <button data-act="undoEd">Hoàn tác</button>`}}
 function closeEd(){$('#drawer').classList.remove('open');edit=null}
 
+/* ---------- AI viết nháp ---------- */
+const GEN={};let SAMPLE=null,aiOK=false,BATCH=null;
+const DEF_VOICE='Thân thiện, chuyên nghiệp, dễ hiểu; xưng "bạn" với người đọc. Câu ngắn, rõ ý. Không hứa hẹn thu nhập hay kết quả cụ thể, không cam kết thay công ty, không so sánh hạ thấp đối thủ.';
+const voice=()=>S.settings.brandVoice||DEF_VOICE;
+const wordsFor=p=>p.words?num(p.words)+' từ':/Bài viết|Email|Blog|Bản tin/i.test((p.format||'')+(p.wType||'')+(p.channel||''))?'600–900 từ':'150–300 từ';
+function aiPrompt(p,instr){const pr=by('projects',p.project);const chs=[...new Set(distsOf(p.id).map(d=>d.channel).concat(p.channel?[p.channel]:[]))];
+  const info=[['Tiêu đề / ý tưởng',p.title],['Dự án / chiến dịch',pr?pr.name+(pr.goal?' — mục tiêu: '+pr.goal:''):''],['Trụ cột nội dung',p.pillar],['Định dạng',p.format],['Mục tiêu bài',p.objective],['Loại bài viết',p.wType],['Độ dài mục tiêu',wordsFor(p)],['Kênh đăng',chs.join(', ')],['Brief / thông điệp chính',p.brief]].filter(x=>x[1]).map(x=>'- '+x[0]+': '+x[1]).join('\n');
+  const fmt=`ĐỊNH DẠNG TRẢ LỜI (giữ nguyên các dòng đánh dấu, không thêm lời dẫn):
+<<<BAI>>>
+(bài viết hoàn chỉnh)
+${(chs.length?chs:['Facebook - Trang chính']).map(c=>`<<<CAPTION|${c}>>>
+(caption ngắn viết riêng cho kênh ${c})
+<<<HASHTAG|${c}>>>
+(hashtag và lời kêu gọi hành động, một dòng)`).join('\n')}`;
+  const rules=`QUY TẮC
+- Viết bằng tiếng Việt.
+- Chỉ dùng thông tin có trong phần thông tin bài và kiến thức phổ thông. Không bịa số liệu, tên người, mức thu nhập, chính sách, giải thưởng, đường link hay số điện thoại. Chỗ cần thông tin thật thì để trong ngoặc vuông, ví dụ [số hotline], [link đăng ký].
+- Văn bản thuần, không dùng Markdown (không dùng ** hay #). Có thể dùng gạch đầu dòng "-" và emoji vừa phải nếu hợp kênh.
+- Mở bài thu hút, thân bài rõ ý, kết bằng lời kêu gọi hành động.`;
+  if(instr&&p.draft)return `Bạn là copywriter của team truyền thông. Sửa bản nháp dưới đây theo yêu cầu, giữ những phần không cần đổi.\n\nYÊU CẦU SỬA: ${instr}\n\nTHÔNG TIN BÀI\n${info}\n\nGIỌNG VĂN THƯƠNG HIỆU\n${voice()}\n\nBẢN NHÁP HIỆN TẠI\n${p.draft.slice(0,20000)}\n\n${rules}\n\n${fmt}`;
+  return `Bạn là copywriter của team truyền thông. Viết bản nháp cho bài dưới đây.\n\nTHÔNG TIN BÀI\n${info}\n\nGIỌNG VĂN THƯƠNG HIỆU\n${voice()}\n\n${rules}\n\n${fmt}`}
+function parseAI(t){const out={body:'',cap:{},tag:{}};const re=/<<<\s*(BAI|CAPTION\s*\|([^>]*)|HASHTAG\s*\|([^>]*))\s*>>>/g;let m,last=null,idx=0;const parts=[];
+  while((m=re.exec(t))){if(last)parts.push([last,t.slice(idx,m.index)]);last=m;idx=re.lastIndex}if(last)parts.push([last,t.slice(idx)]);
+  if(!parts.length)out.body=t.trim();for(const[mk,txt]of parts){const v=txt.trim();if(mk[1]==='BAI')out.body=v;else if(mk[2]!=null)out.cap[mk[2].trim()]=v;else out.tag[mk[3].trim()]=v}return out}
+const liveBody=t=>{const i=t.indexOf('<<<BAI>>>');let x=i>=0?t.slice(i+9):t;const j=x.indexOf('<<<');return(j>=0?x.slice(0,j):x).trim()};
+async function aiWrite(pid,instr){if(!SAMPLE||!aiOK||GEN[pid])return;const p=by('posts',pid);if(!p)return;
+  const ctl=new AbortController();GEN[pid]={ctl,text:''};render();
+  try{const{text,truncated}=await SAMPLE(aiPrompt(p,instr),{signal:ctl.signal,cache:false,onText:({text})=>{if(!GEN[pid])return;GEN[pid].text=text;const el=document.getElementById('aiLive');if(el&&edit&&edit.it.id===pid)el.textContent=liveBody(text)||'AI đang viết…'}});
+    const r=parseAI(text);if(!r.body)throw{code:'empty_completion'};
+    const cur={...by('posts',pid)};cur.draft=r.body;cur.aiDraftAt=new Date().toISOString();if(!cur.wStatus||cur.wStatus==='Chưa viết')cur.wStatus='Đang viết';
+    const L=[['posts',cur]];
+    distsOf(pid).forEach(d=>{const c=r.cap[d.channel]??r.cap[chShort(d.channel)],tg=r.tag[d.channel]??r.tag[chShort(d.channel)];if((c||tg)&&(!d.caption||d.captionAI))L.push(['dists',{...d,caption:c||d.caption||'',hashtag:tg||d.hashtag||'',captionAI:true}])});
+    delete GEN[pid];await putMany(L,`AI đã viết nháp ${pid}${L.length>1?' và '+(L.length-1)+' caption':''}${truncated?' (bị cắt ngắn, nên viết lại ngắn hơn)':''}`,'type');
+  }catch(e){delete GEN[pid];render();aiErr(e)}}
+function aiErr(e){const c=e&&e.code;if(c==='cancelled')return toast('Đã dừng AI');
+  if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(c)){aiOK=false;if(BATCH)BATCH.stop=true;render();return toast('Trang chưa được phép dùng Claude nên tính năng AI đã tắt trong lần mở này.')}
+  if(c==='rate_limited'){if(BATCH)BATCH.stop=true;return toast(e.reason==='usage_limit'?'Bạn đã dùng hết lượt Claude, thử lại sau nhé.':'AI đang bận, thử lại sau ít phút.','bubbles')}
+  if(c==='refused')return toast('Claude từ chối viết nội dung này. Hãy chỉnh lại brief rồi thử lại.');
+  if(c==='session_expired')return toast('Phiên đăng nhập đã hết hạn, hãy đăng nhập lại.');
+  toast('AI gặp lỗi, thử lại sau.','bubbles')}
+async function aiBatch(ids){BATCH={stop:false,done:0,total:ids.length};render();
+  for(const id of ids){if(BATCH.stop||!aiOK)break;await aiWrite(id);BATCH.done++;render()}
+  const d=BATCH.done;BATCH=null;render();toast(`AI đã xử lý ${d} bài`,'type')}
+const needDraft=()=>S.posts.filter(p=>stage(p)===2&&!p.draft&&!GEN[p.id]);
+function aiBox(p){if(!aiOK&&!p.draft)return '';const g=GEN[p.id];const at=p.aiDraftAt?new Date(p.aiDraftAt):null;
+  if(!aiOK)return '';
+  return `<div class="sub aibox"><h3><span>Viết bằng AI</span>${at?`<small>Nháp AI lúc ${pad(at.getHours())}:${pad(at.getMinutes())} ${pad(at.getDate())}/${pad(at.getMonth()+1)}</small>`:''}</h3>
+  ${g?`<div class="ailive" id="aiLive">${h(liveBody(g.text))||'AI đang suy nghĩ… thường mất 10–60 giây.'}</div><div class="airow"><button class="btn sm" data-act="aiStop" data-id="${h(p.id)}">Dừng</button></div>`
+  :`<div class="airow"><button class="btn sm go" data-act="ai" data-id="${h(p.id)}">${p.draft?'Viết lại từ đầu':'Viết nháp bằng AI'}</button>${p.draft?`<button class="btn sm ghost" data-act="aiCopy" data-id="${h(p.id)}">Sao chép bài</button>`:''}</div>
+   ${p.draft?`<div class="airow"><input class="f" id="aiInstr" placeholder="Yêu cầu chỉnh, ví dụ: ngắn hơn, thêm câu hỏi cuối bài" aria-label="Yêu cầu chỉnh"><button class="btn sm" data-act="aiRev" data-id="${h(p.id)}">Sửa theo yêu cầu</button></div>`:''}
+   <p class="note">Bài viết vào ô “Bản nháp bài viết” ở mục Viết bài bên dưới. Caption chỉ được điền cho kênh còn trống. Mỗi lần viết dùng lượt Claude của người bấm.</p>`}</div>`}
+
 /* ---------- next steps ---------- */
 function steps(p){const s=stage(p);const B=(k,l,pri=1,x='')=>({k,l,pri,x});
   if(s===1)return[B('approve','Duyệt ý tưởng')];
   if(s===2){const w=p.wStatus||'Chưa viết';
-    if(w==='Chưa viết')return[B('w-start','Bắt đầu viết')];
+    if(GEN[p.id])return[];
+    if(w==='Chưa viết')return aiOK&&!p.draft?[B('ai','Viết nháp AI'),B('w-start','Tự viết',0)]:[B('w-start','Bắt đầu viết')];
     if(w==='Đang viết'||w==='Cần sửa')return[B('w-submit','Nộp duyệt')];
     if(w==='Chờ duyệt')return[B('w-approve','Duyệt bài'),B('w-fix','Yêu cầu sửa',0)]}
   if(s===3){const all=designsOf(p.id);if(!all.length)return[B('d-add','Cần thiết kế'),B('d-skip','Không cần TK',0)];
@@ -802,7 +702,9 @@ const stepBtns=p=>btnsOf(steps(p),p.id);
 const dStepBtns=d=>btnsOf(dSteps(d),d.post);
 async function doStep(k,pid,x){const p={...by('posts',pid)};
   if(k==='approve'){p.ideaStatus='Đã duyệt';if(!p.wStatus)p.wStatus='Chưa viết';const ns=stage(p);
-    celebrate=ns===2?'Duyệt ý tưởng! Chuyển sang khâu viết.':`Duyệt ý tưởng! Bài viết đã được duyệt từ trước nên chuyển thẳng sang ${STAGES[ns-1][0].slice(3)}.`;return put('posts',p)}
+    const auto=ns===2&&aiOK&&S.settings.aiAuto!==false&&!p.draft;
+    celebrate=ns===2?(auto?'Duyệt ý tưởng! AI đang viết nháp cho bài này.':'Duyệt ý tưởng! Chuyển sang khâu viết.'):`Duyệt ý tưởng! Bài viết đã được duyệt từ trước nên chuyển thẳng sang ${STAGES[ns-1][0].slice(3)}.`;await put('posts',p);if(auto)aiWrite(pid);return}
+  if(k==='ai'){aiWrite(pid);return}
   if(k==='w-start'){p.wStatus='Đang viết';if(!p.writer&&UI.me)p.writer=UI.me;return put('posts',p)}
   if(k==='w-submit'){p.wStatus='Chờ duyệt';return put('posts',p)}
   if(k==='w-approve'){p.wStatus='Đã duyệt';celebrate='Bài viết đã được duyệt!';return put('posts',p)}
@@ -827,7 +729,7 @@ function counts(){const o={};
   o['task']=S.tasks.filter(t=>t.status!=='Hoàn thành').length;
   o['y-tuong']=S.ideas.filter(i=>!i.post&&i.status!=='Loại').length;o['viec-cua-toi']=UI.me?myWork(UI.me).n:0;return o}
 function drawNav(){const c=counts();$('#nav').innerHTML=`<div class="brand"><i>${pic('type')}</i><span>Truyền thông<small>${h(fd(TODAY))} · ${h(['CN','T2','T3','T4','T5','T6','T7'][new Date().getDay()])}</small></span></div>`+VIEWS.map(([k,l])=>k==='-'?'<div class="sep"></div>':k==='='?`<div class="grpl">${h(l)}</div>`:`<a href="#${k}" class="${view===k?'on':''}">${ico(k)}<span>${h(l)}</span>${c[k]?`<b>${c[k]}</b>`:''}</a>`).join('')+`<div class="mode">${mode==='db'?'Dữ liệu dùng chung cho cả team':mode==='local'?'Chế độ cục bộ: dữ liệu chỉ lưu trên máy này':'Đang kết nối…'}</div>`}
-const head=(t,p,tools='')=>`${bannerMsg?`<div class="banner show">${h(bannerMsg)}</div>`:''}<div class="top"><div style="flex:1 1 320px"><h1>${h(t)}</h1>${p?`<p>${p}</p>`:''}</div><div class="tools">${tools}</div>${noticeHTML()}</div>`;
+const head=(t,p,tools='')=>`${bannerMsg?`<div class="banner show">${h(bannerMsg)}</div>`:''}<div class="top"><div style="flex:1 1 320px"><h1>${h(t)}</h1>${p?`<p>${p}</p>`:''}</div><div class="tools">${tools}</div></div>`;
 const search=()=>`<input class="f search" type="search" placeholder="Tìm kiếm…" data-ui="q" value="${h(UI.q)}" aria-label="Tìm kiếm">`;
 const match=(...xs)=>!UI.q||xs.join(' ').toLowerCase().includes(UI.q.toLowerCase());
 const opt=(list,v,ph)=>`<option value="">${h(ph)}</option>`+list.map(x=>Array.isArray(x)?x:[x,x]).map(([a,b])=>`<option value="${h(a)}"${a===v?' selected':''}>${h(b)}</option>`).join('');
@@ -913,7 +815,7 @@ function postCard(p){const s=stage(p),w=postWarn(p),dz=designsOf(p.id),dl=distsO
   return `<article class="tk" data-open="posts" data-id="${h(p.id)}"><div class="tt">${h(p.title)}</div>
   <div class="c">${meta(h(p.id),p.date?'Đăng '+h(fd(p.date)):'',p.owner?h(p.owner):'')}</div>
   ${dl.length?`<div class="ch">${dl.map(d=>`<span class="dot${isPub(d)?' ok':''}" style="--c:${chColor(d.channel)}">${h(chShort(d.channel))}</span>`).join('')}</div>`:''}
-  <div class="ft">${chip(w)}${step?`<span class="step">${step}</span>`:''}</div>
+  <div class="ft">${chip(w)}${GEN[p.id]?'<span class="chip c-mid ai-on">AI đang viết…</span>':p.aiDraftAt?'<span class="chip c-blue">Có nháp AI</span>':''}${step&&!GEN[p.id]?`<span class="step">${step}</span>`:''}</div>
   ${steps(p).length?`<div class="acts2">${stepBtns(p)}</div>`:''}</article>`}
 function vPosts(){const ps=postsFiltered();
   const tools=`${search()}<div class="seg" role="group" aria-label="Kiểu xem"><button class="${UI.postMode==='board'?'on':''}" data-ui-set="postMode" data-v="board">Bảng</button><button class="${UI.postMode==='table'?'on':''}" data-ui-set="postMode" data-v="table">Danh sách</button></div><button class="btn pri" data-act="quick">+ Bài mới</button>`;
@@ -934,10 +836,12 @@ const byDue=f=>(a,b)=>{const x=f(a)||'9999',y=f(b)||'9999';return x.localeCompar
 const warnFirst=w=>(a,b)=>{const r=x=>({'Quá hạn':0,'Sắp đến hạn':1,'Đúng tiến độ':2,'Chưa đặt hạn':3,'Chưa giao':4,'Xong':5}[w(x)[0]]??3);return r(a)-r(b)};
 function vWriting(){const ps=postsFiltered().filter(p=>p.wStatus||p.wType||p.writer).sort(byDue(wDue)).sort(warnFirst(wWarn));const none=postsFiltered().filter(p=>!(p.wStatus||p.wType||p.writer));
   const wl=ps.filter(p=>wWarn(p)[0]==='Quá hạn').length;
-  return head('Viết bài','Bài đang trong khâu viết, việc trễ hạn lên đầu.',search())+
+  const nd=needDraft();
+  return head('Viết bài','Bài đang trong khâu viết, việc trễ hạn lên đầu.',search()+(aiOK&&nd.length&&!BATCH?`<button class="btn pri" data-act="aiBatch">Viết nháp AI cho ${nd.length} bài</button>`:''))+
+  (BATCH?`<div class="moodbox">${pic('type')}<span><b>AI đang viết bài ${Math.min(BATCH.done+1,BATCH.total)}/${BATCH.total}</b><p>Bạn cứ làm việc khác, đừng đóng trang. <button class="btn sm" data-act="aiBatchStop">Dừng</button></p></span></div>`:'')+
   `<div class="stats">${W_ST.map(s=>`<div><b>${ps.filter(p=>p.wStatus===s).length}</b><span>${h(s)}</span></div>`).join('')}</div>`+
   (wl?moodBox('buttercup',`${wl} bài viết đang trễ hạn`,'Deadline không tự biến mất đâu. Lọc theo người viết để xử lý nhanh.'):'')+filt(['proj','own'])+
-  panel('Đang viết',ps.length+' bài',ps.map(p=>`<div class="it" data-open="posts" data-id="${h(p.id)}"><div class="im"><div class="ih"><span class="code">${h(p.id)}</span>${h(p.title)}</div><div class="imeta">${chip(wWarn(p))}${meta(h(p.wType||''),wDue(p)?'Hạn '+h(fd(wDue(p))):'',num(p.wRounds)?`Sửa ${h(p.wRounds)} vòng`:'',p.wLink?link(p.wLink):'')}</div></div><div class="ir">${sel2('posts',p,'writer',members(),'Người viết')}${stepBtns(p)}</div></div>`).join(''))+
+  panel('Đang viết',ps.length+' bài',ps.map(p=>`<div class="it" data-open="posts" data-id="${h(p.id)}"><div class="im"><div class="ih"><span class="code">${h(p.id)}</span>${h(p.title)}</div><div class="imeta">${chip(wWarn(p))}${GEN[p.id]?'<span class="chip c-mid ai-on">AI đang viết…</span>':p.aiDraftAt?'<span class="chip c-blue">Có nháp AI</span>':''}${meta(h(p.wType||''),wDue(p)?'Hạn '+h(fd(wDue(p))):'',num(p.wRounds)?`Sửa ${h(p.wRounds)} vòng`:'',p.wLink?link(p.wLink):'')}</div></div><div class="ir">${sel2('posts',p,'writer',members(),'Người viết')}${stepBtns(p)}</div></div>`).join(''))+
   (none.length?panel('Chưa giao viết',none.length+' bài',none.slice(0,30).map(p=>`<div class="it" data-open="posts" data-id="${h(p.id)}"><div class="im"><div class="ih"><span class="code">${h(p.id)}</span>${h(p.title)}</div></div><div class="ir"><span class="chip c-idle">Chưa giao</span></div></div>`).join('')+(none.length>30?`<div class="note pad">Còn ${none.length-30} bài, dùng ô tìm kiếm để tìm.</div>`:'')):'')}
 function vDesign(){const L=S.designs.filter(d=>(!UI.own||[d.designer,d.reviewer].includes(UI.own))&&(!UI.proj||by('posts',d.post)?.project===UI.proj)&&match(d.id,d.item,postTitle(d.post),d.note)).sort(byDue(dDue)).sort(warnFirst(dWarn));
   const dl=S.designs.filter(d=>dWarn(d)[0]==='Quá hạn').length;
@@ -1065,6 +969,9 @@ function vSettings(){const st=S.settings;const ta=(k,l)=>`<label class="w">${h(l
    <legend>Thành viên team</legend><label class="w">Mỗi dòng: Tên | Vai trò<textarea class="f" data-set="members" rows="4">${h((st.members||[]).map(m=>m.name+(m.role?' | '+m.role:'')).join('\n'))}</textarea></label>
    <legend>Kênh đăng bài</legend><label class="w">Mỗi dòng: Tên kênh | Tên ngắn | Mục tiêu bài/tuần<textarea class="f" data-set="channels" rows="8">${h((st.channels||[]).map(c=>[c.name,c.short||'',c.target??''].join(' | ')).join('\n'))}</textarea></label>
    <legend>Danh sách chọn</legend>${ta('pillars','Trụ cột nội dung')}${ta('formats','Định dạng nội dung')}${ta('objectives','Mục tiêu nội dung')}${ta('writeTypes','Loại bài viết')}${ta('designTypes','Loại ấn phẩm thiết kế')}${ta('distForms','Hình thức phân phối')}
+   <legend>AI viết nháp</legend>
+   <label class="w chk"><input type="checkbox" id="setAiAuto"${st.aiAuto!==false?' checked':''}> Tự động viết nháp khi duyệt ý tưởng (từng bài, không áp dụng cho “Duyệt tất cả”)</label>
+   <label class="w">Giọng văn thương hiệu, AI sẽ viết theo hướng dẫn này<textarea class="f" id="setVoice" rows="4">${h(st.brandVoice||DEF_VOICE)}</textarea></label>
    <legend>Ngưỡng cảnh báo</legend>
    <label>Mục tiêu ER (%)<input class="f" type="number" step="0.1" data-setn="erTarget" data-scale="100" value="${h(+(num(st.erTarget)*100).toFixed(2))}"></label>
    <label>Báo sắp đến hạn trước (ngày)<input class="f" type="number" data-setn="warnDays" value="${h(st.warnDays??2)}"></label>
@@ -1081,11 +988,10 @@ let rq=0;function render(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;
   if(keep){const s=$('[data-ui="q"]');if(s){s.focus();s.setSelectionRange(keep[0],keep[0])}}
   refreshEd();
 })}
-function route(){noticeOpen=false;const k=location.hash.slice(1);view=RENDER[k]?k:(UI.me?'viec-cua-toi':'tong-quan');UI.q='';UI.sort=null;render();window.scrollTo(0,0)}
+function route(){const k=location.hash.slice(1);view=RENDER[k]?k:(UI.me?'viec-cua-toi':'tong-quan');UI.q='';UI.sort=null;render();window.scrollTo(0,0)}
 
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
-  if(noticeOpen&&!e.target.closest('#notice-wrap')){noticeOpen=false;render()}
   if(e.target.closest('select,input,textarea,label'))return;
   const t=e.target.closest('[data-act],[data-open],[data-go],[data-ui-set],[data-sort],[data-day],[data-hday]');if(!t)return;
   if(t.dataset.act){const a=t.dataset.act;e.stopPropagation();
@@ -1096,16 +1002,14 @@ document.addEventListener('click',async e=>{
     else if(a==='add'){const pre={};if(t.dataset.post)pre.post=t.dataset.post;if(t.dataset.project)pre.project=t.dataset.project;if(t.dataset.date)pre.date=t.dataset.date;
       if(t.dataset.c==='dists')pre.planStatus='Dự kiến';if(t.dataset.c==='posts'){pre.ideaStatus='Ý tưởng mới';pre.needDesign='Không'}if(t.dataset.c==='tasks')pre.status='Chưa bắt đầu';if(t.dataset.c==='ideas'){pre.status='Mới';pre.date=TODAY}if(t.dataset.c==='meetings')pre.status='Sắp tới';if(t.dataset.c==='designs')pre.status='Chờ brief';
       if(!(edit&&$('#drawer').classList.contains('open')))edit=null;openEd(t.dataset.c,null,pre)}
-    else if(a==='noticeToggle'){noticeOpen=!noticeOpen;render()}
-    else if(a==='noticeFilter'){noticeFilter=t.dataset.v==='unread'?'unread':'all';render()}
-    else if(a==='noticeAll'){noticeMark(null,noticeWho());render()}
-    else if(a==='noticeOpen'){
-      const n=noticeLoad().events.find(x=>x.id===t.dataset.id);
-      if(n){noticeMark(n.id,noticeWho());noticeOpen=false;render();if(by(n.coll,n.record)){edit=null;openEd(n.coll,n.record)}else toast('Mục này không còn tồn tại.')}
-    }
-    else if(a==='aiDraft'){queueAI(t.dataset.id)}
     else if(a==='step'){if(!$('#drawer').classList.contains('open'))edit=null;await doStep(t.dataset.s,t.dataset.id,t.dataset.x)}
     else if(a==='pubDist')await pubDist(t.dataset.id);
+    else if(a==='ai')aiWrite(t.dataset.id);
+    else if(a==='aiRev'){const v=($('#aiInstr')?.value||'').trim();if(!v){$('#aiInstr')?.focus();toast('Nhập yêu cầu chỉnh trước đã');return}aiWrite(t.dataset.id,v)}
+    else if(a==='aiStop'){GEN[t.dataset.id]?.ctl.abort()}
+    else if(a==='aiCopy'){const p=by('posts',t.dataset.id);try{await navigator.clipboard.writeText(p.draft||'');toast('Đã sao chép bài viết')}catch(e){toast('Không sao chép được, hãy chọn chữ trong ô bản nháp và copy')}}
+    else if(a==='aiBatch'){const L=needDraft().map(p=>p.id);if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent=`Bấm lần nữa để AI viết ${L.length} bài`;return}aiBatch(L)}
+    else if(a==='aiBatchStop'){if(BATCH)BATCH.stop=true;Object.values(GEN).forEach(g=>g.ctl.abort())}
     else if(a==='taskDone'){const x={...by('tasks',t.dataset.id),status:'Hoàn thành'};if(!x.doneDate)x.doneDate=TODAY;celebrate='Xong một task! Gõ phím tiếp thôi.';await put('tasks',x)}
     else if(a==='claim'){const p={...by('posts',t.dataset.id)};if(!UI.me){location.hash='viec-cua-toi';toast('Chọn tên bạn trước đã');return}p.writer=UI.me;if(!p.wStatus||p.wStatus==='Chưa viết')p.wStatus='Đang viết';await put('posts',p);toast('Bài '+p.id+' là của bạn rồi!','type')}
     else if(a==='setMe'){UI.me=t.dataset.v;try{localStorage.setItem('tt-me',UI.me)}catch(e){}render()}
@@ -1122,6 +1026,7 @@ document.addEventListener('click',async e=>{
       st.members=lines('members').map(l=>{const[n,r]=l.split('|').map(x=>x.trim());return{name:n,role:r||''}});
       st.channels=lines('channels').map(l=>{const[n,s,tg]=l.split('|').map(x=>x.trim());return{name:n,short:s||n,target:tg?Number(tg):''}});
       ['pillars','formats','objectives','writeTypes','designTypes','distForms'].forEach(k=>st[k]=lines(k));
+      st.aiAuto=$('#setAiAuto').checked;st.brandVoice=$('#setVoice').value.trim()||DEF_VOICE;
       document.querySelectorAll('[data-setn]').forEach(el=>{let v=Number(el.value);if(el.dataset.scale)v=v/Number(el.dataset.scale);st[el.dataset.setn]=v});
       putSettings(st)}
     return}
@@ -1133,7 +1038,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.day){UI.day=UI.day===t.dataset.day?null:t.dataset.day;render();setTimeout(()=>$('.daylist')?.scrollIntoView({behavior:'smooth',block:'nearest'}),60)}
 });
 $('#undo').addEventListener('click',undo);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&noticeOpen){noticeOpen=false;render();return}if(e.key==='n'&&!e.ctrlKey&&!e.metaKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!$('#drawer').classList.contains('open')){e.preventDefault();edit=null;openEd('posts',null,{quick:'post',needDesign:'Không',owner:UI.me||'',channels:[]})}if(e.key==='Escape'&&$('#drawer').classList.contains('open'))closeEd();if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
+document.addEventListener('keydown',e=>{if(e.key==='n'&&!e.ctrlKey&&!e.metaKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!$('#drawer').classList.contains('open')){e.preventDefault();edit=null;openEd('posts',null,{quick:'post',needDesign:'Không',owner:UI.me||'',channels:[]})}if(e.key==='Escape'&&$('#drawer').classList.contains('open'))closeEd();if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
 document.addEventListener('input',e=>{const el=e.target;if(el.type==='range'&&el.nextElementSibling)el.nextElementSibling.textContent=el.value;if(el.dataset.ui==='q'){UI.q=el.value;render()}});
 document.addEventListener('change',e=>{const el=e.target;
   if(el.closest&&el.closest('.edform')){if(edit&&!edit.isNew)autosave(el);return}
@@ -1152,19 +1057,16 @@ document.addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.o
 /* make unscheduled rows draggable onto calendar */
 new MutationObserver(()=>{if(view!=='lich-dang')return;document.querySelectorAll('.card .row[data-open="dists"]:not([draggable])').forEach(r=>{r.draggable=true;r.dataset.drag=r.dataset.id})}).observe($('#main'),{childList:true});
 window.addEventListener('hashchange',route);
-window.addEventListener('storage',e=>{
-  if(mode==='local'&&e.key===LKEY){loadLocal();notifyAll(S);render()}
-  else if(e.key===NOTICE_KEY+mode){noticeMode='';noticeLoad();render()}
-});
 
 /* ---------- boot ---------- */
-function goLocal(){if(mode!=='loading')return;mode='local';loadLocal();notifyAll(S);route()}
+function goLocal(){if(mode!=='loading')return;mode='local';loadLocal();route()}
 const timer=setTimeout(()=>{if(mode==='loading'){$('#main').innerHTML=`<div class="top"><div><h1>Chưa kết nối được dữ liệu chung</h1><p>Trang vẫn đang thử kết nối. Bạn có thể xem và thử trên máy này trong lúc chờ.</p></div></div><button class="btn pri" id="golocal">Dùng chế độ cục bộ</button>`;$('#golocal').onclick=goLocal}},10000);
-(async()=>{let d=null;try{d=window.claude&&await window.claude.use('db')}catch(e){}
+(async()=>{let d=null;try{if(window.claude)window.claude.use('sample').then(sm=>{SAMPLE=sm;aiOK=!!sm;render()}).catch(()=>{})}catch(e){}
+  try{d=window.claude&&await window.claude.use('db')}catch(e){}
   if(!d){clearTimeout(timer);goLocal();return}
   db=d;const got=new Set();const need=COLLS.length+1;
-  const ready=()=>{if(got.size>=need&&mode==='loading'){clearTimeout(timer);mode='db';notifyAll(S);route()}else if(mode==='db')render()};
-  COLLS.forEach(c=>db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(x=>({id:x.id,...x.data()}));if(!s.metadata.fromCache){got.add(c);if(mode==='db'&&!s.metadata.hasPendingWrites)noticeSync(c,S[c])}ready()},err=>{got.add(c);banner('Mất kết nối tới dữ liệu chung ('+(err&&err.code||'lỗi')+'). Tải lại trang để thử lại.');ready()}));
+  const ready=()=>{if(got.size>=need&&mode==='loading'){clearTimeout(timer);mode='db';route()}else if(mode==='db')render()};
+  COLLS.forEach(c=>db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(x=>({id:x.id,...x.data()}));if(!s.metadata.fromCache)got.add(c);ready()},err=>{got.add(c);banner('Mất kết nối tới dữ liệu chung ('+(err&&err.code||'lỗi')+'). Tải lại trang để thử lại.');ready()}));
   db.doc('config/settings').onSnapshot(s=>{S.settings=s.exists?{...s.data()}:(S.settings.members?S.settings:SEED.settings);if(!s.metadata.fromCache)got.add('settings');ready()},()=>{got.add('settings');ready()});
 })();
 }
