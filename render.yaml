@@ -1,0 +1,21 @@
+# Import this repository as a Blueprint on Render; the dashboard asks for secrets.
+services:
+  - type: web
+    name: affina-content-writer
+    runtime: node
+    plan: free
+    buildCommand: npm test
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-6.2-sol
+      - key: APP_PASSWORD
+        sync: false
+      # Exact website origin, not a path. Adjust if using a custom domain.
+      - key: AI_ALLOWED_ORIGIN
+        value: https://handdy81.github.io
